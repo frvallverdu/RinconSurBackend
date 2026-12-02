@@ -43,6 +43,12 @@ public class UsuarioAdminController {
         usuarioService.desactivarUsuario(id);
         return ResponseEntity.noContent().build();
     }
+    @PatchMapping("/{id}/activar")
+    public ResponseEntity<Void> activarUsuario(@PathVariable Long id) {
+        usuarioService.activarUsuario(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
         usuarioService.eliminarUsuario(id);

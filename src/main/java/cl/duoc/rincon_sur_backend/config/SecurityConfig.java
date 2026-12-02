@@ -1,5 +1,7 @@
 package cl.duoc.rincon_sur_backend.config;
 
+import cl.duoc.rincon_sur_backend.model.Usuario;
+import cl.duoc.rincon_sur_backend.repository.UsuarioRepository;
 import java.util.Base64;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -10,9 +12,15 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -38,10 +46,60 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
-        return NimbusJwtDecoder.withSecretKey(jwtSecretKey)
+    public JwtDecoder jwtDecoder(
+        SecretKey jwtSecretKey,
+        UsuarioRepository usuarioRepository
+    ) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey)
             .macAlgorithm(MacAlgorithm.HS256)
             .build();
+
+        OAuth2TokenValidator<Jwt> validarCuentaYRol = jwt -> {
+            Object idClaim = jwt.getClaims().get("userId");
+            Long idUsuario = convertirId(idClaim);
+            String rolToken = jwt.getClaimAsString("scope");
+
+            boolean cuentaValida = idUsuario != null
+                && rolToken != null
+                && usuarioRepository.findById(idUsuario)
+                    .filter(Usuario::isActivo)
+                    .map(usuario -> usuario.getRol().name().equals(rolToken))
+                    .orElse(false);
+
+            if (cuentaValida) {
+                return OAuth2TokenValidatorResult.success();
+            }
+
+            return OAuth2TokenValidatorResult.failure(
+                new OAuth2Error(
+                    "invalid_token",
+                    "La cuenta no está activa o el rol del token ya no corresponde.",
+                    null
+                )
+            );
+        };
+
+        decoder.setJwtValidator(
+            new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer("rincon-sur-backend"),
+                validarCuentaYRol
+            )
+        );
+        return decoder;
+    }
+
+    private static Long convertirId(Object idClaim) {
+        if (idClaim instanceof Number numero) {
+            return numero.longValue();
+        }
+        if (idClaim instanceof String texto) {
+            try {
+                return Long.valueOf(texto);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     @Bean
