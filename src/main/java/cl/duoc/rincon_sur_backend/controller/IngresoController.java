@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.controller;
+// Este controlador recibe las solicitudes HTTP de ingresos y las deriva al servicio que aplica las reglas del sistema.
 
 import cl.duoc.rincon_sur_backend.dto.ActualizarIngresoRequest;
 import cl.duoc.rincon_sur_backend.dto.RegistroIngresoRequest;
@@ -31,6 +32,7 @@ public class IngresoController {
     public ResponseEntity<Ingreso> registrar(
         @Valid @RequestBody RegistroIngresoRequest solicitud
     ) {
+        // El servicio decide si crea un ingreso nuevo o devuelve el existente para evitar duplicados offline.
         Ingreso ingreso = ingresoService.registrar(solicitud);
         return ResponseEntity.ok(ingreso);
     }

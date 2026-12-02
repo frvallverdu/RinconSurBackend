@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.dto;
+// Este DTO recibe los datos que se modificarán en un ingreso existente.
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

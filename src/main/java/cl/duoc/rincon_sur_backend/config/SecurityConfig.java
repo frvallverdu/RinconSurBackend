@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.config;
+// Esta configuración define qué rutas son públicas y cuáles exigen un token válido. También comprueba que la cuenta siga activa y que el rol del token coincida.
 
 import cl.duoc.rincon_sur_backend.model.Usuario;
 import cl.duoc.rincon_sur_backend.repository.UsuarioRepository;
@@ -31,6 +32,7 @@ public class SecurityConfig {
 
     @Bean
     public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
+        // El secreto llega en Base64; se decodifica para crear la llave que firma y valida los tokens.
         byte[] keyBytes = Base64.getDecoder().decode(secret);
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException(
@@ -54,11 +56,13 @@ public class SecurityConfig {
             .macAlgorithm(MacAlgorithm.HS256)
             .build();
 
+        // Además de revisar firma y vencimiento, comprobamos que la cuenta siga activa y conserve el mismo rol.
         OAuth2TokenValidator<Jwt> validarCuentaYRol = jwt -> {
             Object idClaim = jwt.getClaims().get("userId");
             Long idUsuario = convertirId(idClaim);
             String rolToken = jwt.getClaimAsString("scope");
 
+            // El ID y el rol vienen dentro del token; consultamos la base para comprobar que aún sean válidos.
             boolean cuentaValida = idUsuario != null
                 && rolToken != null
                 && usuarioRepository.findById(idUsuario)
@@ -79,6 +83,7 @@ public class SecurityConfig {
             );
         };
 
+        // Se combinan las reglas estándar del JWT con la revisión de la cuenta guardada en MySQL.
         decoder.setJwtValidator(
             new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer("rincon-sur-backend"),
@@ -88,6 +93,7 @@ public class SecurityConfig {
         return decoder;
     }
 
+    // El JWT puede entregar el ID como número o texto; normalizamos ambos formatos antes de consultar MySQL.
     private static Long convertirId(Object idClaim) {
         if (idClaim instanceof Number numero) {
             return numero.longValue();
@@ -109,6 +115,7 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
+            // Login y registro son públicos; perfil e ingresos exigen token, administración exige ADMIN y las rutas desconocidas se bloquean.
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/login", "/api/auth/registro").permitAll()
                 .requestMatchers("/api/auth/perfil").authenticated()

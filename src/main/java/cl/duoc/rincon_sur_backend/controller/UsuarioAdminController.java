@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.controller;
+// Este controlador publica las rutas para que el administrador liste, edite, active, desactive o elimine cuentas.
 
 import cl.duoc.rincon_sur_backend.dto.EditarUsuarioRequest;
 import cl.duoc.rincon_sur_backend.dto.UsuarioResponse;
