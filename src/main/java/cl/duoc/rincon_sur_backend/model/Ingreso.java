@@ -41,4 +41,18 @@ public class Ingreso {
 
     @Column(nullable = false)
     private LocalDateTime fechaHora;
+
+    public void actualizar(
+        Integer numeroEntrada,
+        String tipoFlujo,
+        String rangoEdad,
+        Integer cantidadAcompanantes,
+        LocalDateTime fechaHora
+    ) {
+        this.numeroEntrada = numeroEntrada;
+        this.tipoFlujo = tipoFlujo;
+        this.rangoEdad = rangoEdad;
+        this.cantidadAcompanantes = cantidadAcompanantes;
+        this.fechaHora = fechaHora;
+    }
 }

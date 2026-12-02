@@ -50,4 +50,8 @@ public class Usuario {
         this.activo = false;
     }
 
+    public void activar() {
+        this.activo = true;
+    }
+
 }
