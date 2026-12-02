@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.dto;
+// Este DTO recibe las credenciales que el backend comprueba durante el inicio de sesión.
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

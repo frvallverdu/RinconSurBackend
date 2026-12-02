@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.service;
+// Este servicio crea el token JWT que la aplicación recibe al iniciar sesión y usa después para identificarse ante el backend.
 
 import cl.duoc.rincon_sur_backend.model.Usuario;
 import java.time.Instant;
@@ -20,6 +21,7 @@ public class JwtService {
     public String generarToken(Usuario usuario) {
         Instant ahora = Instant.now();
 
+        // El token identifica al usuario y su rol, y deja de ser válido después de ocho horas.
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .issuer("rincon-sur-backend")
             .issuedAt(ahora)

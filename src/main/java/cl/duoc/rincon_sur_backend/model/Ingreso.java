@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.model;
+// Esta entidad representa un ingreso guardado en la base de datos y contiene la información de la visita.
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

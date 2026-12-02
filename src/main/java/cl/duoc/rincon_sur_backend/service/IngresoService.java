@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.service;
+// Este servicio aplica las reglas para guardar, listar, actualizar y eliminar ingresos. El controlador delega estas tareas aquí.
 
 import cl.duoc.rincon_sur_backend.dto.ActualizarIngresoRequest;
 import cl.duoc.rincon_sur_backend.dto.RegistroIngresoRequest;
@@ -24,10 +25,13 @@ public class IngresoService {
     return ingresoRepository.findAllByOrderByFechaHoraDesc();
     }
 
+    // El ID local hace que repetir una solicitud offline no cree duplicados en el servidor.
     public Ingreso registrar(RegistroIngresoRequest solicitud) {
+        // El teléfono conserva este identificador al reintentar, así el mismo ingreso no se guarda dos veces.
         String idLocal = solicitud.getIdLocal().trim();
 
         return ingresoRepository.findByIdLocal(idLocal)
+            // Solo creamos una fila cuando todavía no se había recibido este ID local.
             .orElseGet(() -> ingresoRepository.save(
                 new Ingreso(
                     null,
@@ -42,6 +46,7 @@ public class IngresoService {
     }
 
     @Transactional
+    // Si el ID no existe respondemos 404; si existe, modificamos la entidad encontrada.
     public Ingreso actualizar(Long id, ActualizarIngresoRequest solicitud) {
         Ingreso ingreso = ingresoRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -60,6 +65,7 @@ public class IngresoService {
     }
 
     @Transactional
+    // Se elimina el registro remoto de forma definitiva; si no existe, se informa con 404.
     public void eliminar(Long id) {
         Ingreso ingreso = ingresoRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(

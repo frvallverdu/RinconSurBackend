@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.dto;
+// Este DTO contiene los campos que una persona puede cambiar en su propio perfil.
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

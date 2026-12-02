@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.service;
+// Este servicio aplica las reglas de negocio de las cuentas: registro, inicio de sesión, perfil y acciones reservadas al administrador.
 
 import cl.duoc.rincon_sur_backend.dto.EditarUsuarioRequest;
 import cl.duoc.rincon_sur_backend.dto.ActualizarPerfilRequest;
@@ -30,9 +31,11 @@ public class UsuarioService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    // Los registros hechos desde la app reciben el rol TRABAJADOR; el administrador inicial se crea en InicializadorAdmin.
     public Usuario registrar(RegistroUsuarioRequest solicitud) {
         String email = solicitud.getEmail().trim().toLowerCase(Locale.ROOT);
 
+        // Antes de crear la fila reviso el correo para responder con conflicto y no duplicar cuentas.
         if (usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -44,6 +47,7 @@ public class UsuarioService {
             null,
             solicitud.getNombre().trim(),
             email,
+            // El hash permite comprobar la clave después sin guardar la contraseña legible.
             passwordEncoder.encode(solicitud.getContrasena()),
             RolUsuario.TRABAJADOR,
             true
@@ -51,6 +55,7 @@ public class UsuarioService {
         return usuarioRepository.save(nuevoUsuario);
     }
 
+    // Se busca la cuenta por correo y se compara la contraseña con el hash usando PasswordEncoder.
     public Usuario autenticar(LoginRequest solicitud) {
         String email = solicitud.getEmail().trim().toLowerCase(Locale.ROOT);
         Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email)
@@ -59,10 +64,12 @@ public class UsuarioService {
                 "Correo o contraseña incorrectos"
             ));
 
+        // matches compara la clave escrita con el hash guardado; no intenta descifrar ese hash.
         boolean contrasenaCorrecta = passwordEncoder.matches(
             solicitud.getContrasena(),
             usuario.getPasswordHash()
         );
+        // Una clave incorrecta y una cuenta desactivada reciben el mismo mensaje para no revelar el estado de la cuenta.
         if (!contrasenaCorrecta || !usuario.isActivo()) {
             throw new ResponseStatusException(
                 HttpStatus.UNAUTHORIZED,
@@ -81,6 +88,7 @@ public class UsuarioService {
     }
 
     @Transactional
+    // Esta operación está protegida para ADMIN y valida que el correo no pertenezca a otra cuenta.
     public UsuarioResponse actualizarUsuario(Long id, EditarUsuarioRequest solicitud) {
         Usuario usuario = usuarioRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -98,6 +106,7 @@ public class UsuarioService {
             }
         });
 
+        // Protejo al último administrador activo: el sistema siempre debe conservar una cuenta con ese permiso.
         if (usuario.isActivo()
             && usuario.getRol() == RolUsuario.ADMIN
             && solicitud.rol() != RolUsuario.ADMIN
@@ -108,12 +117,14 @@ public class UsuarioService {
             );
         }
 
+        // El modelo actualiza los datos juntos para mantener sus reglas en un solo lugar.
         usuario.actualizarDatos(solicitud.nombre().trim(), email, solicitud.rol());
         
         return aRespuesta(usuario);
     }
 
     @Transactional
+    // Desactivar conserva los datos de la cuenta, pero impide que se use para iniciar sesión.
     public void desactivarUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -137,6 +148,7 @@ public class UsuarioService {
     }
 
     @Transactional
+    // Reactivar permite que una cuenta desactivada vuelva a iniciar sesión sin recrearla.
     public void activarUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -147,6 +159,7 @@ public class UsuarioService {
     }
 
     @Transactional
+    // La eliminación borra la cuenta de la base; se valida aparte para proteger al último ADMIN.
     public void eliminarUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(
@@ -154,6 +167,7 @@ public class UsuarioService {
                 "Usuario no encontrado"
             ));
 
+        // Protejo al último administrador activo: el sistema siempre debe conservar una cuenta con ese permiso.
         if (usuario.isActivo()
             && usuario.getRol() == RolUsuario.ADMIN
             && usuarioRepository.countByRolAndActivoTrue(RolUsuario.ADMIN) <= 1) {
@@ -212,6 +226,7 @@ public class UsuarioService {
             }
         });
 
+        // En el perfil se conserva el rol actual; una persona no puede darse permisos de ADMIN editando su cuenta.
         usuario.actualizarDatos(
             solicitud.nombre().trim(),
             emailNuevo,
@@ -219,6 +234,7 @@ public class UsuarioService {
         );
         return usuario;
     }
+    // La respuesta incluye datos visibles de la cuenta, pero nunca el hash de la contraseña.
     private UsuarioResponse aRespuesta(Usuario usuario) {
         return new UsuarioResponse(
             usuario.getId(),
