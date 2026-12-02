@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.dto;
+// Este DTO contiene los campos que el administrador puede modificar en una cuenta.
 
 import cl.duoc.rincon_sur_backend.model.RolUsuario;
 import jakarta.validation.constraints.Email;

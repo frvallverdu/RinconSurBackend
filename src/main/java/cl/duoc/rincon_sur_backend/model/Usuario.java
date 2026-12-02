@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.model;
+// Esta entidad representa una cuenta guardada en la tabla usuarios, con sus datos, rol y estado activo.
 
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

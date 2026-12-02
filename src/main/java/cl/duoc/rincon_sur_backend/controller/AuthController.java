@@ -1,4 +1,5 @@
 package cl.duoc.rincon_sur_backend.controller;
+// Este controlador publica las rutas de inicio de sesión, registro y perfil. También arma las respuestas que recibe la app.
 
 import cl.duoc.rincon_sur_backend.dto.ActualizarPerfilRequest;
 import cl.duoc.rincon_sur_backend.dto.LoginRequest;
@@ -39,7 +40,9 @@ public class AuthController {
     public ResponseEntity<LoginResponse> iniciarSesion(
         @Valid @RequestBody LoginRequest solicitud
     ) {
+        // El controlador pide validar la cuenta y solo entonces entrega un token para futuras solicitudes.
         Usuario usuario = usuarioService.autenticar(solicitud);
+        // El token permite que las rutas protegidas reconozcan al usuario sin abrir una sesión de servidor.
         String token = jwtService.generarToken(usuario);
 
         LoginResponse respuesta = new LoginResponse(
@@ -83,10 +86,12 @@ public class AuthController {
         Authentication autenticacion,
         @Valid @RequestBody ActualizarPerfilRequest solicitud
     ) {
+        // Si cambia el correo, emitimos un token nuevo para que siga representando la identidad actual.
         Usuario usuario = usuarioService.actualizarPerfil(
             autenticacion.getName(),
             solicitud
         );
+        // El token permite que las rutas protegidas reconozcan al usuario sin abrir una sesión de servidor.
         String token = jwtService.generarToken(usuario);
 
         LoginResponse respuesta = new LoginResponse(
