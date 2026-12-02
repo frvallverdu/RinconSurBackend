@@ -36,4 +36,18 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RolUsuario rol;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean activo = true;
+
+    public void actualizarDatos(String nombre, String email, RolUsuario rol) {
+        this.nombre = nombre;
+        this.email = email;
+        this.rol = rol;
+    }
+
+    public void desactivar() {
+        this.activo = false;
+    }
+
 }

@@ -24,6 +24,9 @@ public class Ingreso {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "id_local", unique = true, length = 36)
+    private String idLocal;
+
     @Column(nullable = false)
     private Integer numeroEntrada;
 
