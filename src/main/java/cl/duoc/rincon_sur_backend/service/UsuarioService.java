@@ -1,6 +1,7 @@
 package cl.duoc.rincon_sur_backend.service;
 
 import cl.duoc.rincon_sur_backend.dto.EditarUsuarioRequest;
+import cl.duoc.rincon_sur_backend.dto.ActualizarPerfilRequest;
 import cl.duoc.rincon_sur_backend.dto.LoginRequest;
 import cl.duoc.rincon_sur_backend.dto.RegistroUsuarioRequest;
 import cl.duoc.rincon_sur_backend.dto.UsuarioResponse;
@@ -153,6 +154,60 @@ public class UsuarioService {
         }
 
         usuarioRepository.delete(usuario);
+    }
+
+    @Transactional(readOnly = true)
+    public UsuarioResponse obtenerPerfil(String emailAutenticado) {
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailAutenticado)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Usuario no encontrado"
+            ));
+
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "La cuenta está desactivada"
+            );
+        }
+
+        return aRespuesta(usuario);
+    }
+
+    @Transactional
+    public Usuario actualizarPerfil(
+        String emailAutenticado,
+        ActualizarPerfilRequest solicitud
+    ) {
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailAutenticado)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Usuario no encontrado"
+            ));
+
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "La cuenta está desactivada"
+            );
+        }
+
+        String emailNuevo = solicitud.email().trim().toLowerCase(Locale.ROOT);
+        usuarioRepository.findByEmailIgnoreCase(emailNuevo).ifPresent(otroUsuario -> {
+            if (!otroUsuario.getId().equals(usuario.getId())) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "El correo ya está registrado por otro usuario"
+                );
+            }
+        });
+
+        usuario.actualizarDatos(
+            solicitud.nombre().trim(),
+            emailNuevo,
+            usuario.getRol()
+        );
+        return usuario;
     }
     private UsuarioResponse aRespuesta(Usuario usuario) {
         return new UsuarioResponse(
