@@ -53,6 +53,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/login", "/api/auth/registro").permitAll()
+                .requestMatchers("/api/auth/perfil").authenticated()
                 .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
                 .requestMatchers("/api/ingresos/**").authenticated()
                 .anyRequest().denyAll()

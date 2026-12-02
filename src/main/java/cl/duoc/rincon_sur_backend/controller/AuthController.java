@@ -1,13 +1,17 @@
 package cl.duoc.rincon_sur_backend.controller;
 
+import cl.duoc.rincon_sur_backend.dto.ActualizarPerfilRequest;
 import cl.duoc.rincon_sur_backend.dto.LoginRequest;
 import cl.duoc.rincon_sur_backend.dto.LoginResponse;
 import cl.duoc.rincon_sur_backend.model.Usuario;
 import cl.duoc.rincon_sur_backend.service.JwtService;
 import cl.duoc.rincon_sur_backend.service.UsuarioService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -66,4 +70,31 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
-}
+
+    @GetMapping("/perfil")
+    public ResponseEntity<UsuarioResponse> obtenerPerfil(Authentication autenticacion) {
+        return ResponseEntity.ok(
+            usuarioService.obtenerPerfil(autenticacion.getName())
+        );
+    }
+
+    @PutMapping("/perfil")
+    public ResponseEntity<LoginResponse> actualizarPerfil(
+        Authentication autenticacion,
+        @Valid @RequestBody ActualizarPerfilRequest solicitud
+    ) {
+        Usuario usuario = usuarioService.actualizarPerfil(
+            autenticacion.getName(),
+            solicitud
+        );
+        String token = jwtService.generarToken(usuario);
+
+        LoginResponse respuesta = new LoginResponse(
+            token,
+            usuario.getId(),
+            usuario.getNombre(),
+            usuario.getEmail(),
+            usuario.getRol()
+        );
+        return ResponseEntity.ok(respuesta);
+    }}
